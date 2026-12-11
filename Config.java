@@ -21,17 +21,21 @@ public class Config {
     public boolean sellAfterBuy = true;
 
     /** Opóźnienia w tickach (20 ticków = 1 s). */
-    public int clickDelay = 6;
-    public int openDelay = 10;
+    public int clickDelay = 2;
+    public int openDelay = 4;
+    /** Czekanie na okno potwierdzenia przed kliknięciem POTWIERDŹ (bez zmian, żeby zakup był bezpieczny). */
+    public int confirmDelay = 10;
+    /** Wersja ustawień; starsze pliki dostają szybsze opóźnienia przy pierwszym uruchomieniu. */
+    public int version = 0;
     public int afterConfirmDelay = 15;
-    public int sellDelay = 25;
+    public int sellDelay = 10;
 
     /** Opóźnienie (ticki) od wykrycia okazji do kliknięcia w nią: 10 = 0,5 s. */
-    public int dealDelay = 10;
+    public int dealDelay = 2;
     /** Przerwa po kliknięciu strzałki zmieniającej stronę (odświeżanie). */
-    public int refreshDelay = 12;
+    public int refreshDelay = 4;
     /** Ile ticków bez okna rynku, zanim mod sam wpisze /ah open. */
-    public int reopenDelay = 20;
+    public int reopenDelay = 10;
     /** Do której strony (licząc od 1) odświeżanie ma chodzić tam i z powrotem. */
     public int maxPages = 3;
     /** Ile razy można kliknąć to samo ogłoszenie (zabezpieczenie przed pętlą, np. gdy brak pieniędzy). */
@@ -102,10 +106,20 @@ public class Config {
         try {
             if (Files.exists(PATH)) {
                 Config c = GSON.fromJson(Files.readString(PATH), Config.class);
-                if (c != null) return c;
+                if (c != null) {
+                    if (c.version < 2) {
+                        c.clickDelay = 2; c.openDelay = 4; c.sellDelay = 10;
+                        c.dealDelay = 2; c.refreshDelay = 4; c.reopenDelay = 10;
+                        c.version = 2;
+                        AutoRynek.config = c;
+                        save();
+                    }
+                    return c;
+                }
             }
         } catch (Exception ignored) {}
         Config c = new Config();
+        c.version = 2;
         AutoRynek.config = c;
         save();
         return c;

@@ -34,6 +34,7 @@ public final class Bot {
     /** Komunikat powitalny po wejściu na serwer (dowód, że mod się załadował). */
     public static boolean welcome = false;
 
+    private static int expectPage = -1, expectWait = 0;
     private static int cooldown = 0;
     private static int lastSync = -1;
     private static int expectConfirm = 0;
@@ -87,9 +88,14 @@ public final class Bot {
 
     /** Po otwarciu nowego okna czekamy chwilę, aż serwer wyśle jego zawartość. */
     private static boolean ready(ScreenHandler h) {
+        return ready(h, cfg().openDelay);
+    }
+
+    private static boolean ready(ScreenHandler h, int delay) {
         if (h.syncId != lastSync) {
             lastSync = h.syncId;
-            cooldown = cfg().openDelay;
+            expectPage = -1;
+            cooldown = delay;
             return false;
         }
         return true;
@@ -254,7 +260,7 @@ public final class Bot {
             expectConfirm--;
             if (isContainer(c.currentScreen)) {
                 ScreenHandler h = ((HandledScreen<?>) c.currentScreen).getScreenHandler();
-                if (!ready(h)) return;
+                if (!ready(h, cfg().confirmDelay)) return;
                 handleConfirm(c, h);
             }
             return;
@@ -399,22 +405,48 @@ public final class Bot {
     }
 
     /**
-     * Odświeżanie rynku: na 1. stronie klika strzałkę w prawo; gdy pojawi się strzałka w lewo
-     * (czyli jesteśmy na 2. stronie), klika ją i wraca na 1. stronę. Dzięki temu rynek się odświeża.
+     * Odświeżanie rynku między stroną 1 i 2. Numer aktualnej strony czytamy z liczb na strzałkach
+     * (prawa = strona+1, lewa = strona-1), a po kliknięciu czekamy, aż strona faktycznie się zmieni.
+     * Dzięki temu mod nigdy nie ucieka na strony 3, 4, ...
      */
     private static boolean refreshPage(MinecraftClient c, ScreenHandler h, int size) {
         int next = buttonSlot(h, size, cfg().nextPageSlot, cfg().nextPageWords, PREV_WORDS);
         int prev = buttonSlot(h, size, cfg().prevPageSlot, cfg().prevPageWords, List.of());
         if (prev < 0 && cfg().prevPageSlot < 0) prev = findByName(h, size, PREV_WORDS, List.of());
-        // awaryjnie: lewa strzałka stoi tuż obok prawej i jest tym samym przedmiotem
-        if (prev < 0 && cfg().prevPageSlot < 0 && next > 0 && next % 9 > 0) {
-            ItemStack a = h.getSlot(next).getStack();
-            ItemStack b = h.getSlot(next - 1).getStack();
-            if (!b.isEmpty() && b.getItem() == a.getItem()) prev = next - 1;
+        // awaryjnie: lewa strzałka stoi tuż obok prawej (na 1. stronie to miejsce jest puste)
+        if (prev < 0 && cfg().prevPageSlot < 0 && next > 0 && next % 9 > 0
+                && !h.getSlot(next - 1).getStack().isEmpty()) prev = next - 1;
+
+        int cur = -1;
+        if (prev >= 0) {
+            cur = Math.max(1, h.getSlot(prev).getStack().getCount()) + 1;
+        } else if (next >= 0) {
+            int n = h.getSlot(next).getStack().getCount();
+            cur = n > 1 ? n - 1 : 1;
         }
-        int target = prev >= 0 ? prev : next;
-        if (target < 0) return false;
+
+        // poprzednie kliknięcie jeszcze się nie odbiło na ekranie -> czekamy
+        if (expectPage > 0 && cur != expectPage && ++expectWait <= 30) {
+            cooldown = 1;
+            return true;
+        }
+        expectPage = -1;
+
+        int target;
+        if (cur >= 2 && prev >= 0) {          // jesteśmy na 2. lub dalszej stronie -> wracamy
+            target = prev;
+            expectPage = cur - 1;
+        } else if (next >= 0) {               // 1. strona -> idziemy na 2.
+            target = next;
+            expectPage = cur > 0 ? cur + 1 : -1;
+        } else if (prev >= 0) {
+            target = prev;
+            expectPage = cur > 1 ? cur - 1 : -1;
+        } else {
+            return false;
+        }
         click(c, h, target);
+        expectWait = 0;
         cooldown = cfg().refreshDelay;
         return true;
     }
