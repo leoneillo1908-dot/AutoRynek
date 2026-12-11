@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "autorynek",
+  "version": "${version}",
+  "name": "AutoRynek",
+  "description": "Auto kupno i sprzedaż przedmiotów na /ah (minestar.pl)",
+  "environment": "client",
+  "entrypoints": { "client": ["pl.autorynek.AutoRynek"] },
+  "mixins": ["autorynek.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
