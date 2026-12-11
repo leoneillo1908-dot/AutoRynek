@@ -232,7 +232,7 @@ public final class Bot {
 
         if (welcome) {
             welcome = false;
-            msg(c, "Mod załadowany (wersja 1.5, strony 1-2). Menu: /autorynek albo klawisz ] (zmienisz go w Sterowanie > AutoRynek).");
+            msg(c, "Mod załadowany (wersja 1.7, strony 1-2). Menu: /autorynek albo klawisz ] (zmienisz go w Sterowanie > AutoRynek).");
         }
         if (openGuiRequested) {
             openGuiRequested = false;
@@ -405,14 +405,33 @@ public final class Bot {
         }
     }
 
+    private static String norm(String s) {
+        return java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** Czy w danym slocie stoi przycisk, którego nazwa zawiera jedno z podanych słów (bez polskich znaków). */
+    private static boolean looksLikeButton(ScreenHandler h, int idx, List<String> words) {
+        ItemStack st = h.getSlot(idx).getStack();
+        if (st.isEmpty()) return false;
+        String n = norm(st.getName().getString());
+        for (String w : words) if (n.contains(norm(w))) return true;
+        return false;
+    }
+
     /**
      * Odświeżanie rynku między stroną 1 i 2. Numer aktualnej strony czytamy z liczb na strzałkach
      * (prawa = strona+1, lewa = strona-1), a po kliknięciu czekamy, aż strona faktycznie się zmieni.
      * Dzięki temu mod nigdy nie ucieka na strony 3, 4, ...
      */
     private static boolean refreshPage(MinecraftClient c, ScreenHandler h, int size) {
-        int next = buttonSlot(h, size, cfg().nextPageSlot, cfg().nextPageWords, PREV_WORDS);
-        int prev = buttonSlot(h, size, cfg().prevPageSlot, cfg().prevPageWords, List.of());
+        // strzałki na tym rynku stoją w prawym dolnym rogu: lewa = slot 52, prawa = slot 53
+        List<String> prevWords = new java.util.ArrayList<>(PREV_WORDS);
+        prevWords.addAll(cfg().prevPageWords);
+        int next = size > 53 && looksLikeButton(h, 53, cfg().nextPageWords) ? 53 : -1;
+        int prev = size > 52 && looksLikeButton(h, 52, prevWords) ? 52 : -1;
+        if (next < 0) next = buttonSlot(h, size, cfg().nextPageSlot, cfg().nextPageWords, PREV_WORDS);
+        if (prev < 0) prev = buttonSlot(h, size, cfg().prevPageSlot, cfg().prevPageWords, List.of());
         if (prev < 0 && cfg().prevPageSlot < 0) prev = findByName(h, size, PREV_WORDS, List.of());
         // awaryjnie: lewa strzałka stoi tuż obok prawej (na 1. stronie to miejsce jest puste)
         if (prev < 0 && cfg().prevPageSlot < 0 && next > 0 && next % 9 > 0

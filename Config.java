@@ -37,7 +37,7 @@ public class Config {
     /** Ile ticków bez okna rynku, zanim mod sam wpisze /ah open. */
     public int reopenDelay = 10;
     /** Do której strony (licząc od 1) odświeżanie ma chodzić tam i z powrotem. */
-    public int maxPages = 3;
+    public int maxPages = 2;
     /** Ile razy można kliknąć to samo ogłoszenie (zabezpieczenie przed pętlą, np. gdy brak pieniędzy). */
     public int maxAttempts = 2;
     /** Ile razy z rzędu mod może sam wpisać /ah open, gdy rynek się nie otwiera. 0 = bez limitu. */
@@ -107,13 +107,12 @@ public class Config {
             if (Files.exists(PATH)) {
                 Config c = GSON.fromJson(Files.readString(PATH), Config.class);
                 if (c != null) {
-                    if (c.version < 3) {
-                        if (c.version < 2) {
-                            c.clickDelay = 2; c.openDelay = 4; c.sellDelay = 10;
-                            c.dealDelay = 2; c.refreshDelay = 4; c.reopenDelay = 10;
-                        }
+                    if (c.version < 4) {
+                        c.clickDelay = 2; c.openDelay = 4; c.sellDelay = 10;
+                        c.dealDelay = 2; c.refreshDelay = 4; c.reopenDelay = 10;
+                        c.maxPages = 2;
                         c.maxReopens = 0;
-                        c.version = 3;
+                        c.version = 4;
                         AutoRynek.config = c;
                         save();
                     }
@@ -122,7 +121,7 @@ public class Config {
             }
         } catch (Exception ignored) {}
         Config c = new Config();
-        c.version = 3;
+        c.version = 4;
         AutoRynek.config = c;
         save();
         return c;
