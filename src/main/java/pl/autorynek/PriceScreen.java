@@ -52,7 +52,7 @@ public class PriceScreen extends Screen {
             e = new Config.Entry();
             e.itemId = Registries.ITEM.getId(stack.getItem()).toString();
             e.name = stack.getName().getString();
-            e.lore = new java.util.ArrayList<>(Util.lore(stack));
+            e.lore = new java.util.ArrayList<>(Util.rawlore(stack));
             cfg.entries.add(e);
         }
         e.buy = buy;
