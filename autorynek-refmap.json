@@ -1,0 +1,14 @@
+{
+  "mappings": {
+    "pl/autorynek/mixin/HandledScreenAccessor": {
+      "focusedSlot": "field_2787:Lnet/minecraft/class_1735;"
+    }
+  },
+  "data": {
+    "named:intermediary": {
+      "pl/autorynek/mixin/HandledScreenAccessor": {
+        "focusedSlot": "field_2787:Lnet/minecraft/class_1735;"
+      }
+    }
+  }
+}
