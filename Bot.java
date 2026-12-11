@@ -35,6 +35,7 @@ public final class Bot {
     public static boolean welcome = false;
 
     private static int expectPage = -1, expectWait = 0;
+    private static boolean warnedPrev = false;
     private static int cooldown = 0;
     private static int lastSync = -1;
     private static int expectConfirm = 0;
@@ -231,7 +232,7 @@ public final class Bot {
 
         if (welcome) {
             welcome = false;
-            msg(c, "Mod załadowany. Menu: /autorynek albo klawisz ] (zmienisz go w Sterowanie > AutoRynek).");
+            msg(c, "Mod załadowany (wersja 1.5, strony 1-2). Menu: /autorynek albo klawisz ] (zmienisz go w Sterowanie > AutoRynek).");
         }
         if (openGuiRequested) {
             openGuiRequested = false;
@@ -333,7 +334,7 @@ public final class Bot {
         if (!isContainer(c.currentScreen)) {
             if (c.currentScreen != null) return; // gracz w czacie/ekwipunku, czekamy
             if (++noScreen > cfg().reopenDelay) {
-                if (reopens >= cfg().maxReopens) {
+                if (cfg().maxReopens > 0 && reopens >= cfg().maxReopens) {
                     stopBuy(c, "Nie udało się ponownie otworzyć rynku.");
                     return;
                 }
@@ -431,6 +432,16 @@ public final class Bot {
             return true;
         }
         expectPage = -1;
+
+        // jesteśmy na 2. lub dalszej stronie, ale nie widzimy lewej strzałki -> NIE idziemy dalej,
+        // zamykamy okno (wtedy wpisze się /ah open i rynek wróci na 1. stronę)
+        if (cur >= 2 && prev < 0) {
+            if (!warnedPrev) {
+                warnedPrev = true;
+                msg(c, "§eNie widzę strzałki w lewo. Najedź na nią i wciśnij Ctrl+P (a prawą: Ctrl+N).");
+            }
+            return false;
+        }
 
         int target;
         if (cur >= 2 && prev >= 0) {          // jesteśmy na 2. lub dalszej stronie -> wracamy

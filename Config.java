@@ -40,8 +40,8 @@ public class Config {
     public int maxPages = 3;
     /** Ile razy można kliknąć to samo ogłoszenie (zabezpieczenie przed pętlą, np. gdy brak pieniędzy). */
     public int maxAttempts = 2;
-    /** Ile razy mod może sam ponownie wpisać /ah open, gdy rynek zamknie się po zakupie. */
-    public int maxReopens = 15;
+    /** Ile razy z rzędu mod może sam wpisać /ah open, gdy rynek się nie otwiera. 0 = bez limitu. */
+    public int maxReopens = 0;
 
     /** true = ceny w modzie są za 1 sztukę (stack 2 szt. za 1M przy limicie 500k/szt. zostanie kupiony). */
     public boolean sellPerUnit = true;
@@ -107,10 +107,13 @@ public class Config {
             if (Files.exists(PATH)) {
                 Config c = GSON.fromJson(Files.readString(PATH), Config.class);
                 if (c != null) {
-                    if (c.version < 2) {
-                        c.clickDelay = 2; c.openDelay = 4; c.sellDelay = 10;
-                        c.dealDelay = 2; c.refreshDelay = 4; c.reopenDelay = 10;
-                        c.version = 2;
+                    if (c.version < 3) {
+                        if (c.version < 2) {
+                            c.clickDelay = 2; c.openDelay = 4; c.sellDelay = 10;
+                            c.dealDelay = 2; c.refreshDelay = 4; c.reopenDelay = 10;
+                        }
+                        c.maxReopens = 0;
+                        c.version = 3;
                         AutoRynek.config = c;
                         save();
                     }
@@ -119,7 +122,7 @@ public class Config {
             }
         } catch (Exception ignored) {}
         Config c = new Config();
-        c.version = 2;
+        c.version = 3;
         AutoRynek.config = c;
         save();
         return c;
